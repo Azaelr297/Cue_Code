@@ -32,7 +32,9 @@ class TaskUpdate(BaseModel):
 
     @field_validator("titulo")
     @classmethod
-    def reject_whitespace_only(cls, value: str) -> str:
+    def reject_whitespace_only(cls, value: str | None) -> str | None:
+        if value is None:
+            return value
         cleaned = value.strip()
         if not cleaned:
             raise ValueError("El campo no puede estar vacío")
