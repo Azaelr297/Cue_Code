@@ -38,3 +38,17 @@ def test_create_task_rejects_blank_fields() -> None:
     response = make_client().post("/tareas", json={"titulo": "   ", "estado": "pendiente"})
 
     assert response.status_code == 422
+
+
+def test_create_task_rejects_blank_estado() -> None:
+    response = make_client().post("/tareas", json={"titulo": "Revisar API", "estado": "   "})
+
+    assert response.status_code == 422
+
+
+def test_create_task_rejects_missing_required_fields() -> None:
+    response = make_client().post("/tareas", json={})
+
+    assert response.status_code == 422
+    missing_fields = {error["loc"][-1] for error in response.json()["detail"]}
+    assert missing_fields == {"titulo", "estado"}
