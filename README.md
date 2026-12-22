@@ -24,6 +24,7 @@ La API queda disponible en `http://127.0.0.1:8000`. Documentación interactiva: 
 - `GET /tareas/{id}`: devuelve la tarea solicitada; si no existe, responde HTTP 404 con `{"detail":"Tarea no encontrada"}`.
 - `POST /tareas`: recibe `{"titulo":"...","estado":"..."}` y devuelve la tarea creada con HTTP 201.
 - `PATCH /tareas/{id}`: acepta uno o ambos campos de la tarea, por ejemplo `{"titulo":"..."}` o `{"estado":"..."}`. Los campos omitidos no cambian. El cuerpo vacío o valores que no sean texto no vacío se rechazan con HTTP 422.
+- `DELETE /tareas/{id}`: elimina la tarea y responde HTTP 204 sin cuerpo. Si no existe —también en un segundo borrado— responde HTTP 404 con `{"detail":"Tarea no encontrada"}`.
 
 Los datos se mantienen en memoria durante la vida del proceso y se reinician al reiniciarlo.
 
@@ -35,7 +36,7 @@ python -m pytest -q
 
 ## Verificación smoke manual
 
-Reinicia la API para empezar con la lista en memoria vacía y corre estas solicitudes. El PATCH válido debe responder HTTP 200 y conservar el `estado`; el ID inexistente debe responder HTTP 404 con el JSON indicado y el cuerpo vacío debe responder HTTP 422:
+Reinicia la API para empezar con la lista en memoria vacía y corre estas solicitudes. El PATCH válido debe responder HTTP 200 y conservar el `estado`; los IDs inexistentes y el segundo DELETE deben responder HTTP 404 con el JSON indicado, el DELETE exitoso HTTP 204 sin cuerpo y el cuerpo vacío del PATCH HTTP 422. Tras borrar, comprueba que el GET individual devuelve 404 y el listado ya no contiene la tarea:
 
 ```bash
 curl -i http://127.0.0.1:8000/health
@@ -54,6 +55,11 @@ curl -i -X PATCH http://127.0.0.1:8000/tareas/999999 \
 curl -i -X PATCH http://127.0.0.1:8000/tareas/1 \
   -H 'Content-Type: application/json' \
   -d '{}'
+curl -i -X DELETE http://127.0.0.1:8000/tareas/1
+curl -i http://127.0.0.1:8000/tareas/1
+curl -i http://127.0.0.1:8000/tareas
+curl -i -X DELETE http://127.0.0.1:8000/tareas/1
+curl -i -X DELETE http://127.0.0.1:8000/tareas/999999
 ```
 
 ## Flujo de cambios

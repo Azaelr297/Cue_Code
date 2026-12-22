@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException, status
+from fastapi import FastAPI, HTTPException, Response, status
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from pydantic.json_schema import SkipJsonSchema
 
@@ -48,6 +48,7 @@ class Task(TaskCreate):
 def create_app() -> FastAPI:
     app = FastAPI(title="Cue_Code API", version="0.1.0")
     tasks: list[Task] = []
+    next_task_id = 1
 
     @app.get("/health")
     def health() -> dict[str, str]:
@@ -81,9 +82,22 @@ def create_app() -> FastAPI:
             detail="Tarea no encontrada",
         )
 
+    @app.delete("/tareas/{id}", status_code=status.HTTP_204_NO_CONTENT)
+    def delete_task(id: int) -> Response:
+        for index, task in enumerate(tasks):
+            if task.id == id:
+                del tasks[index]
+                return Response(status_code=status.HTTP_204_NO_CONTENT)
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Tarea no encontrada",
+        )
+
     @app.post("/tareas", response_model=Task, status_code=status.HTTP_201_CREATED)
     def create_task(task: TaskCreate) -> Task:
-        created = Task(id=len(tasks) + 1, **task.model_dump())
+        nonlocal next_task_id
+        created = Task(id=next_task_id, **task.model_dump())
+        next_task_id += 1
         tasks.append(created)
         return created
 
