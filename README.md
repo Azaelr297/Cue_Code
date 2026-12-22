@@ -21,6 +21,7 @@ La API queda disponible en `http://127.0.0.1:8000`. Documentación interactiva: 
 
 - `GET /health`: devuelve `{"status":"ok"}`.
 - `GET /tareas`: devuelve las tareas guardadas en memoria.
+- `GET /tareas/{id}`: devuelve la tarea solicitada; si no existe, responde HTTP 404 con `{"detail":"Tarea no encontrada"}`.
 - `POST /tareas`: recibe `{"titulo":"...","estado":"..."}` y devuelve la tarea creada con HTTP 201.
 
 Los datos se mantienen en memoria durante la vida del proceso y se reinician al reiniciarlo.
@@ -29,6 +30,21 @@ Los datos se mantienen en memoria durante la vida del proceso y se reinician al 
 
 ```bash
 python -m pytest -q
+```
+
+## Verificación smoke manual
+
+Reinicia la API para empezar con la lista en memoria vacía y luego corre estas solicitudes en `http://127.0.0.1:8000`. La última debe responder HTTP 404 con el JSON indicado:
+
+```bash
+curl -i http://127.0.0.1:8000/health
+curl -i http://127.0.0.1:8000/tareas
+curl -i -X POST http://127.0.0.1:8000/tareas \
+  -H 'Content-Type: application/json' \
+  -d '{"titulo":"Verificación smoke","estado":"pendiente"}'
+curl -i http://127.0.0.1:8000/tareas/1
+curl -i http://127.0.0.1:8000/tareas/999999
+# Respuesta esperada de la última solicitud: HTTP 404 y {"detail":"Tarea no encontrada"}
 ```
 
 ## Flujo de cambios

@@ -21,6 +21,23 @@ def test_list_tasks_starts_empty() -> None:
     assert response.json() == []
 
 
+def test_get_task_returns_existing_task() -> None:
+    client = make_client()
+    created = client.post("/tareas", json={"titulo": "Revisar API", "estado": "pendiente"})
+
+    response = client.get(f"/tareas/{created.json()['id']}")
+
+    assert response.status_code == 200
+    assert response.json() == created.json()
+
+
+def test_get_missing_task_returns_consistent_json_404() -> None:
+    response = make_client().get("/tareas/999")
+
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Tarea no encontrada"}
+
+
 def test_create_task_returns_created_task() -> None:
     client = make_client()
     response = client.post("/tareas", json={"titulo": "Revisar API", "estado": "pendiente"})

@@ -1,4 +1,4 @@
-from fastapi import FastAPI, status
+from fastapi import FastAPI, HTTPException, status
 from pydantic import BaseModel, Field, field_validator
 
 
@@ -30,6 +30,16 @@ def create_app() -> FastAPI:
     @app.get("/tareas", response_model=list[Task])
     def list_tasks() -> list[Task]:
         return tasks
+
+    @app.get("/tareas/{id}", response_model=Task)
+    def get_task(id: int) -> Task:
+        for task in tasks:
+            if task.id == id:
+                return task
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Tarea no encontrada",
+        )
 
     @app.post("/tareas", response_model=Task, status_code=status.HTTP_201_CREATED)
     def create_task(task: TaskCreate) -> Task:

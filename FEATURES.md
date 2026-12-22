@@ -25,6 +25,11 @@ Este archivo es la fuente inicial de alcance del MVP. El proyecto parte desde ce
 - La rama inicial `main` contiene `README.md`, `.gitignore`, `FEATURES.md`, código base y pruebas.
 - El scaffold inicial puede integrarse directamente en `main`; cambios funcionales posteriores se desarrollan en ramas `feature/...` y se proponen mediante PR en borrador.
 
+## F7 — Consulta de una tarea por ID
+- `GET /tareas/{id}` devuelve HTTP 200 y la tarea cuando existe.
+- Si el ID no existe, devuelve HTTP 404 con el JSON estable `{"detail":"Tarea no encontrada"}`.
+- Hay pruebas automatizadas para ambos resultados.
+
 ## Fuera de alcance del scaffold
 - No copiar, publicar ni reutilizar el contenido de `proyecto-prueba`.
 - No implementar usuarios, autenticación, proyectos CRUD, actualización/eliminación de tareas ni persistencia durable.
