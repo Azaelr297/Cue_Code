@@ -36,12 +36,11 @@ python -m pytest -q
 
 ## Verificación smoke manual
 
-Reinicia la API para empezar con la lista en memoria vacía y corre estas solicitudes. Los GET de lista cubren ausencia de filtro, un filtro válido y un filtro inválido (este último debe responder HTTP 422). El POST y PATCH con estado inválido también deben responder HTTP 422; el PATCH inválido no debe cambiar la tarea. Los IDs inexistentes y el segundo DELETE deben responder HTTP 404 con el JSON indicado, el DELETE exitoso HTTP 204 sin cuerpo y el cuerpo vacío del PATCH HTTP 422. Tras borrar, comprueba que el GET individual devuelve 404 y el listado ya no contiene la tarea:
+Reinicia la API para empezar con la lista en memoria vacía y corre estas solicitudes. Los GET de lista cubren ausencia de filtro, un filtro válido entre estados distintos (debe devolver solo la coincidencia) y un filtro inválido (HTTP 422). El POST y PATCH con estado inválido también deben responder HTTP 422; el PATCH inválido no debe cambiar la tarea. Los IDs inexistentes y el segundo DELETE deben responder HTTP 404 con el JSON indicado, el DELETE exitoso HTTP 204 sin cuerpo y el cuerpo vacío del PATCH HTTP 422. Tras borrar, comprueba que el GET individual devuelve 404 y el listado ya no contiene la tarea:
 
 ```bash
 curl -i http://127.0.0.1:8000/health
 curl -i http://127.0.0.1:8000/tareas
-curl -i 'http://127.0.0.1:8000/tareas?estado=pendiente'
 curl -i 'http://127.0.0.1:8000/tareas?estado=en%20progreso'
 curl -i -X POST http://127.0.0.1:8000/tareas \
   -H 'Content-Type: application/json' \
@@ -49,6 +48,11 @@ curl -i -X POST http://127.0.0.1:8000/tareas \
 curl -i -X POST http://127.0.0.1:8000/tareas \
   -H 'Content-Type: application/json' \
   -d '{"titulo":"Estado inválido","estado":"en progreso"}'
+curl -i -X POST http://127.0.0.1:8000/tareas \
+  -H 'Content-Type: application/json' \
+  -d '{"titulo":"Otra tarea","estado":"en_progreso"}'
+curl -i http://127.0.0.1:8000/tareas
+curl -i 'http://127.0.0.1:8000/tareas?estado=pendiente'
 curl -i http://127.0.0.1:8000/tareas/1
 curl -i -X PATCH http://127.0.0.1:8000/tareas/1 \
   -H 'Content-Type: application/json' \
