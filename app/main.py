@@ -19,8 +19,8 @@ class TaskCreate(BaseModel):
 class TaskUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    titulo: str | SkipJsonSchema[None] = Field(default=None, min_length=1)
-    estado: str | SkipJsonSchema[None] = Field(default=None, min_length=1)
+    titulo: str | SkipJsonSchema[None] = Field(default=None)
+    estado: str | SkipJsonSchema[None] = Field(default=None)
 
     @field_validator("titulo", "estado")
     @classmethod
