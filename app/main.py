@@ -1,5 +1,6 @@
 from fastapi import FastAPI, HTTPException, status
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic.json_schema import SkipJsonSchema
 
 
 class TaskCreate(BaseModel):
@@ -18,8 +19,8 @@ class TaskCreate(BaseModel):
 class TaskUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    titulo: str | None = Field(default=None, min_length=1)
-    estado: str | None = Field(default=None, min_length=1)
+    titulo: str | SkipJsonSchema[None] = Field(default=None, min_length=1)
+    estado: str | SkipJsonSchema[None] = Field(default=None, min_length=1)
 
     @field_validator("titulo", "estado")
     @classmethod

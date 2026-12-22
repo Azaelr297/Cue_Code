@@ -122,3 +122,18 @@ def test_patch_rejects_invalid_payload_with_422(payload: dict[str, object]) -> N
 
     assert response.status_code == 422
     assert isinstance(response.json()["detail"], list)
+
+
+def test_patch_openapi_fields_are_optional_but_not_nullable() -> None:
+    openapi = create_app().openapi()
+    request_schema_ref = openapi["paths"]["/tareas/{id}"]["patch"]["requestBody"][
+        "content"
+    ]["application/json"]["schema"]["$ref"]
+    schema_name = request_schema_ref.rsplit("/", maxsplit=1)[-1]
+    update_schema = openapi["components"]["schemas"][schema_name]
+
+    assert not {"titulo", "estado"}.intersection(update_schema.get("required", []))
+    for field in ("titulo", "estado"):
+        field_schema = update_schema["properties"][field]
+        assert field_schema["type"] == "string"
+        assert "anyOf" not in field_schema
