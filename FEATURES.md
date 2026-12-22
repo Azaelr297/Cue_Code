@@ -37,6 +37,14 @@ Este archivo es la fuente inicial de alcance del MVP. El proyecto parte desde ce
 - Si el ID no existe, devuelve HTTP 404 con el JSON estable `{"detail":"Tarea no encontrada"}`.
 - Hay pruebas automatizadas para actualizaciones parciales, 404 y validación de payload.
 
+## F9 — Eliminación de una tarea por ID
+- `DELETE /tareas/{id}` elimina la tarea existente y responde HTTP 204 sin cuerpo.
+- Si el ID no existe, responde HTTP 404 con el JSON estable `{"detail":"Tarea no encontrada"}`.
+- Un segundo DELETE sobre el mismo ID responde HTTP 404 con el mismo cuerpo JSON.
+- Los IDs asignados a nuevas tareas no se reutilizan después de borrar una tarea.
+- Hay pruebas automatizadas para el borrado exitoso, 404, el segundo borrado y la unicidad de IDs tras eliminar.
+- La receta smoke de README.md verifica el DELETE y comprueba que el GET individual devuelve 404 y que el listado ya no incluye la tarea.
+
 ## Fuera de alcance del scaffold
 - No copiar, publicar ni reutilizar el contenido de `proyecto-prueba`.
 - No implementar usuarios, autenticación, proyectos CRUD ni persistencia durable.

@@ -39,6 +39,49 @@ def test_get_missing_task_returns_consistent_json_404() -> None:
     assert response.json() == {"detail": "Tarea no encontrada"}
 
 
+def test_delete_task_returns_no_content_and_removes_task() -> None:
+    client = make_client()
+    created = client.post("/tareas", json={"titulo": "Borrar", "estado": "pendiente"})
+    task_id = created.json()["id"]
+
+    response = client.delete(f"/tareas/{task_id}")
+
+    assert response.status_code == 204
+    assert response.content == b""
+    assert client.get(f"/tareas/{task_id}").status_code == 404
+    assert client.get("/tareas").json() == []
+
+
+def test_delete_missing_task_returns_consistent_json_404() -> None:
+    response = make_client().delete("/tareas/999")
+
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Tarea no encontrada"}
+
+
+def test_second_delete_of_same_task_returns_consistent_json_404() -> None:
+    client = make_client()
+    created = client.post("/tareas", json={"titulo": "Borrar", "estado": "pendiente"})
+    task_id = created.json()["id"]
+
+    assert client.delete(f"/tareas/{task_id}").status_code == 204
+    response = client.delete(f"/tareas/{task_id}")
+
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Tarea no encontrada"}
+
+
+def test_create_after_delete_uses_a_new_id() -> None:
+    client = make_client()
+    first = client.post("/tareas", json={"titulo": "Primera", "estado": "pendiente"})
+    client.delete(f"/tareas/{first.json()['id']}")
+
+    second = client.post("/tareas", json={"titulo": "Segunda", "estado": "pendiente"})
+
+    assert second.status_code == 201
+    assert second.json()["id"] > first.json()["id"]
+
+
 def test_create_task_returns_created_task() -> None:
     client = make_client()
     response = client.post("/tareas", json={"titulo": "Revisar API", "estado": "pendiente"})
