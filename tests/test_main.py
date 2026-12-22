@@ -22,6 +22,46 @@ def test_list_tasks_starts_empty() -> None:
     assert response.json() == []
 
 
+def test_list_tasks_without_filter_returns_all_states() -> None:
+    client = make_client()
+    for estado in ("pendiente", "en_progreso", "completada"):
+        response = client.post(
+            "/tareas", json={"titulo": f"Tarea {estado}", "estado": estado}
+        )
+        assert response.status_code == 201
+
+    response = client.get("/tareas")
+
+    assert response.status_code == 200
+    assert {task["estado"] for task in response.json()} == {
+        "pendiente",
+        "en_progreso",
+        "completada",
+    }
+    assert len(response.json()) == 3
+
+
+def test_list_tasks_filters_by_estado() -> None:
+    client = make_client()
+    client.post("/tareas", json={"titulo": "Pendiente", "estado": "pendiente"})
+    matching = client.post(
+        "/tareas", json={"titulo": "En progreso", "estado": "en_progreso"}
+    ).json()
+    client.post("/tareas", json={"titulo": "Completada", "estado": "completada"})
+
+    response = client.get("/tareas", params={"estado": "en_progreso"})
+
+    assert response.status_code == 200
+    assert response.json() == [matching]
+
+
+def test_list_tasks_rejects_invalid_estado_filter() -> None:
+    response = make_client().get("/tareas", params={"estado": "en progreso"})
+
+    assert response.status_code == 422
+    assert isinstance(response.json()["detail"], list)
+
+
 def test_get_task_returns_existing_task() -> None:
     client = make_client()
     created = client.post("/tareas", json={"titulo": "Revisar API", "estado": "pendiente"})
@@ -107,6 +147,15 @@ def test_create_task_rejects_blank_estado() -> None:
     assert response.status_code == 422
 
 
+def test_create_task_rejects_invalid_estado() -> None:
+    response = make_client().post(
+        "/tareas", json={"titulo": "Revisar API", "estado": "en progreso"}
+    )
+
+    assert response.status_code == 422
+    assert isinstance(response.json()["detail"], list)
+
+
 def test_create_task_rejects_missing_required_fields() -> None:
     response = make_client().post("/tareas", json={})
 
@@ -138,15 +187,27 @@ def test_patch_task_updates_only_estado() -> None:
 
     response = client.patch(
         f"/tareas/{created.json()['id']}",
-        json={"estado": "en progreso"},
+        json={"estado": "en_progreso"},
     )
 
     assert response.status_code == 200
     assert response.json() == {
         "id": created.json()["id"],
         "titulo": "Revisar API",
-        "estado": "en progreso",
+        "estado": "en_progreso",
     }
+
+
+def test_patch_task_rejects_invalid_estado() -> None:
+    client = make_client()
+    created = client.post("/tareas", json={"titulo": "Revisar API", "estado": "pendiente"})
+
+    response = client.patch(
+        f"/tareas/{created.json()['id']}", json={"estado": "en progreso"}
+    )
+
+    assert response.status_code == 422
+    assert isinstance(response.json()["detail"], list)
 
 
 def test_patch_missing_task_returns_consistent_json_404() -> None:
@@ -176,7 +237,18 @@ def test_patch_openapi_fields_are_optional_but_not_nullable() -> None:
     update_schema = openapi["components"]["schemas"][schema_name]
 
     assert not {"titulo", "estado"}.intersection(update_schema.get("required", []))
-    for field in ("titulo", "estado"):
-        field_schema = update_schema["properties"][field]
-        assert field_schema["type"] == "string"
-        assert "anyOf" not in field_schema
+    title_schema = update_schema["properties"]["titulo"]
+    assert title_schema["type"] == "string"
+    assert "anyOf" not in title_schema
+
+    state_schema = update_schema["properties"]["estado"]
+    if "$ref" in state_schema:
+        component_name = state_schema["$ref"].rsplit("/", maxsplit=1)[-1]
+        state_schema = openapi["components"]["schemas"][component_name]
+    assert state_schema["type"] == "string"
+    assert "anyOf" not in state_schema
+    assert state_schema["enum"] == [
+        "pendiente",
+        "en_progreso",
+        "completada",
+    ]
