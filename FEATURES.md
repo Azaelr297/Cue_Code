@@ -30,7 +30,14 @@ Este archivo es la fuente inicial de alcance del MVP. El proyecto parte desde ce
 - Si el ID no existe, devuelve HTTP 404 con el JSON estable `{"detail":"Tarea no encontrada"}`.
 - Hay pruebas automatizadas para ambos resultados.
 
+## F8 — Actualización parcial de una tarea por ID
+- `PATCH /tareas/{id}` actualiza uno o ambos campos: `titulo` y `estado`; los demás conservan su valor.
+- Cada campo enviado debe ser texto no vacío después de quitar espacios. Se mantienen los estados de texto no vacío que ya acepta el modelo; no hay un catálogo enumerado de estados.
+- El cuerpo vacío, valores nulos, campos desconocidos y valores vacíos o solo de espacios se rechazan con HTTP 422 y el formato de errores de validación de FastAPI.
+- Si el ID no existe, devuelve HTTP 404 con el JSON estable `{"detail":"Tarea no encontrada"}`.
+- Hay pruebas automatizadas para actualizaciones parciales, 404 y validación de payload.
+
 ## Fuera de alcance del scaffold
 - No copiar, publicar ni reutilizar el contenido de `proyecto-prueba`.
-- No implementar usuarios, autenticación, proyectos CRUD, actualización/eliminación de tareas ni persistencia durable.
-- La verificación smoke de `GET /health` y `GET /tareas` corresponde al Agente Verificador después de la revisión estática e instrucciones de coordinación.
+- No implementar usuarios, autenticación, proyectos CRUD ni persistencia durable.
+- La verificación smoke de los endpoints corresponde al Agente Verificador después de la revisión estática e instrucciones de coordinación.

@@ -1,3 +1,4 @@
+import pytest
 from fastapi.testclient import TestClient
 
 from app.main import create_app
@@ -69,3 +70,55 @@ def test_create_task_rejects_missing_required_fields() -> None:
     assert response.status_code == 422
     missing_fields = {error["loc"][-1] for error in response.json()["detail"]}
     assert missing_fields == {"titulo", "estado"}
+
+
+def test_patch_task_updates_only_title() -> None:
+    client = make_client()
+    created = client.post("/tareas", json={"titulo": "Revisar API", "estado": "pendiente"})
+
+    response = client.patch(
+        f"/tareas/{created.json()['id']}",
+        json={"titulo": "Revisar API actualizada"},
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "id": created.json()["id"],
+        "titulo": "Revisar API actualizada",
+        "estado": "pendiente",
+    }
+
+
+def test_patch_task_updates_only_estado() -> None:
+    client = make_client()
+    created = client.post("/tareas", json={"titulo": "Revisar API", "estado": "pendiente"})
+
+    response = client.patch(
+        f"/tareas/{created.json()['id']}",
+        json={"estado": "en progreso"},
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "id": created.json()["id"],
+        "titulo": "Revisar API",
+        "estado": "en progreso",
+    }
+
+
+def test_patch_missing_task_returns_consistent_json_404() -> None:
+    response = make_client().patch("/tareas/999", json={"titulo": "Nueva"})
+
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Tarea no encontrada"}
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [{}, {"titulo": "   "}, {"estado": ""}, {"titulo": None}],
+)
+def test_patch_rejects_invalid_payload_with_422(payload: dict[str, object]) -> None:
+    response = make_client().patch("/tareas/1", json=payload)
+
+    assert response.status_code == 422
+    assert isinstance(response.json()["detail"], list)
