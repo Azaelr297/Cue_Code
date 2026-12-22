@@ -17,12 +17,13 @@ uvicorn app.main:app --reload
 
 La API queda disponible en `http://127.0.0.1:8000`. Documentación interactiva: `http://127.0.0.1:8000/docs`.
 
-## Endpoints iniciales
+## Endpoints
 
 - `GET /health`: devuelve `{"status":"ok"}`.
 - `GET /tareas`: devuelve las tareas guardadas en memoria.
 - `GET /tareas/{id}`: devuelve la tarea solicitada; si no existe, responde HTTP 404 con `{"detail":"Tarea no encontrada"}`.
 - `POST /tareas`: recibe `{"titulo":"...","estado":"..."}` y devuelve la tarea creada con HTTP 201.
+- `PATCH /tareas/{id}`: acepta uno o ambos campos de la tarea, por ejemplo `{"titulo":"..."}` o `{"estado":"..."}`. Los campos omitidos no cambian. El cuerpo vacío o valores que no sean texto no vacío se rechazan con HTTP 422.
 
 Los datos se mantienen en memoria durante la vida del proceso y se reinician al reiniciarlo.
 
@@ -34,7 +35,7 @@ python -m pytest -q
 
 ## Verificación smoke manual
 
-Reinicia la API para empezar con la lista en memoria vacía y luego corre estas solicitudes en `http://127.0.0.1:8000`. La última debe responder HTTP 404 con el JSON indicado:
+Reinicia la API para empezar con la lista en memoria vacía y corre estas solicitudes. El PATCH válido debe responder HTTP 200 y conservar el `estado`; el ID inexistente debe responder HTTP 404 con el JSON indicado y el cuerpo vacío debe responder HTTP 422:
 
 ```bash
 curl -i http://127.0.0.1:8000/health
@@ -43,8 +44,16 @@ curl -i -X POST http://127.0.0.1:8000/tareas \
   -H 'Content-Type: application/json' \
   -d '{"titulo":"Verificación smoke","estado":"pendiente"}'
 curl -i http://127.0.0.1:8000/tareas/1
-curl -i http://127.0.0.1:8000/tareas/999999
-# Respuesta esperada de la última solicitud: HTTP 404 y {"detail":"Tarea no encontrada"}
+curl -i -X PATCH http://127.0.0.1:8000/tareas/1 \
+  -H 'Content-Type: application/json' \
+  -d '{"titulo":"Verificación smoke actualizada"}'
+curl -i http://127.0.0.1:8000/tareas/1
+curl -i -X PATCH http://127.0.0.1:8000/tareas/999999 \
+  -H 'Content-Type: application/json' \
+  -d '{"titulo":"No existe"}'
+curl -i -X PATCH http://127.0.0.1:8000/tareas/1 \
+  -H 'Content-Type: application/json' \
+  -d '{}'
 ```
 
 ## Flujo de cambios

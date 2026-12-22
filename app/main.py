@@ -1,5 +1,6 @@
 from fastapi import FastAPI, HTTPException, status
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic.json_schema import SkipJsonSchema
 
 
 class TaskCreate(BaseModel):
@@ -13,6 +14,31 @@ class TaskCreate(BaseModel):
         if not cleaned:
             raise ValueError("El campo no puede estar vacío")
         return cleaned
+
+
+class TaskUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    titulo: str | SkipJsonSchema[None] = Field(default=None)
+    estado: str | SkipJsonSchema[None] = Field(default=None)
+
+    @field_validator("titulo", "estado")
+    @classmethod
+    def reject_whitespace_only(cls, value: str | None) -> str | None:
+        if value is None:
+            return value
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("El campo no puede estar vacío")
+        return cleaned
+
+    @model_validator(mode="after")
+    def require_at_least_one_field(self) -> "TaskUpdate":
+        if not self.model_fields_set:
+            raise ValueError("Debe enviar al menos un campo para actualizar")
+        if any(getattr(self, field) is None for field in self.model_fields_set):
+            raise ValueError("Los campos enviados no pueden ser nulos")
+        return self
 
 
 class Task(TaskCreate):
@@ -36,6 +62,20 @@ def create_app() -> FastAPI:
         for task in tasks:
             if task.id == id:
                 return task
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Tarea no encontrada",
+        )
+
+    @app.patch("/tareas/{id}", response_model=Task)
+    def update_task(id: int, changes: TaskUpdate) -> Task:
+        for index, task in enumerate(tasks):
+            if task.id == id:
+                updated_task = task.model_copy(
+                    update=changes.model_dump(exclude_unset=True)
+                )
+                tasks[index] = updated_task
+                return updated_task
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Tarea no encontrada",
