@@ -1,0 +1,31 @@
+# Cue_Code — mapa inicial de funcionalidades
+
+Este archivo es la fuente inicial de alcance del MVP. El proyecto parte desde cero; `proyecto-prueba` es únicamente un entorno sandbox de verificación y no se reutiliza ni publica como contenido de Cue_Code.
+
+## F1 — Health check
+- `GET /health` responde HTTP 200 con JSON que indica estado saludable.
+
+## F2 — Listado de tareas
+- `GET /tareas` responde HTTP 200 con una colección JSON de tareas.
+- En un proceso nuevo, la colección empieza vacía.
+
+## F3 — Alta de tareas
+- `POST /tareas` acepta un JSON con `titulo` y `estado` no vacíos.
+- Una solicitud válida guarda la tarea en memoria y devuelve HTTP 201 con la tarea creada.
+- Una solicitud inválida devuelve HTTP 422 mediante la validación de FastAPI.
+
+## F4 — Persistencia inicial
+- El almacenamiento es en memoria; las tareas se reinician al reiniciar el proceso.
+
+## F5 — Pruebas básicas
+- Hay pruebas automatizadas para salud, listado vacío, creación válida y validación de campos.
+- El comando de ejecución se documenta en README.md.
+
+## F6 — Base de proyecto
+- La rama inicial `main` contiene `README.md`, `.gitignore`, `FEATURES.md`, código base y pruebas.
+- El scaffold inicial puede integrarse directamente en `main`; cambios funcionales posteriores se desarrollan en ramas `feature/...` y se proponen mediante PR en borrador.
+
+## Fuera de alcance del scaffold
+- No copiar, publicar ni reutilizar el contenido de `proyecto-prueba`.
+- No implementar usuarios, autenticación, proyectos CRUD, actualización/eliminación de tareas ni persistencia durable.
+- La verificación smoke de `GET /health` y `GET /tareas` corresponde al Agente Verificador después de la revisión estática e instrucciones de coordinación.
