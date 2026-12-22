@@ -237,11 +237,17 @@ def test_patch_openapi_fields_are_optional_but_not_nullable() -> None:
     update_schema = openapi["components"]["schemas"][schema_name]
 
     assert not {"titulo", "estado"}.intersection(update_schema.get("required", []))
-    for field in ("titulo", "estado"):
-        field_schema = update_schema["properties"][field]
-        assert field_schema["type"] == "string"
-        assert "anyOf" not in field_schema
-    assert update_schema["properties"]["estado"]["enum"] == [
+    title_schema = update_schema["properties"]["titulo"]
+    assert title_schema["type"] == "string"
+    assert "anyOf" not in title_schema
+
+    state_schema = update_schema["properties"]["estado"]
+    if "$ref" in state_schema:
+        component_name = state_schema["$ref"].rsplit("/", maxsplit=1)[-1]
+        state_schema = openapi["components"]["schemas"][component_name]
+    assert state_schema["type"] == "string"
+    assert "anyOf" not in state_schema
+    assert state_schema["enum"] == [
         "pendiente",
         "en_progreso",
         "completada",
