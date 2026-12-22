@@ -1,13 +1,21 @@
+from enum import Enum
+
 from fastapi import FastAPI, HTTPException, Response, status
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from pydantic.json_schema import SkipJsonSchema
 
 
+class TaskStatus(str, Enum):
+    PENDIENTE = "pendiente"
+    EN_PROGRESO = "en_progreso"
+    COMPLETADA = "completada"
+
+
 class TaskCreate(BaseModel):
     titulo: str = Field(min_length=1)
-    estado: str = Field(min_length=1)
+    estado: TaskStatus
 
-    @field_validator("titulo", "estado")
+    @field_validator("titulo")
     @classmethod
     def reject_whitespace_only(cls, value: str) -> str:
         cleaned = value.strip()
@@ -20,13 +28,11 @@ class TaskUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     titulo: str | SkipJsonSchema[None] = Field(default=None)
-    estado: str | SkipJsonSchema[None] = Field(default=None)
+    estado: TaskStatus | SkipJsonSchema[None] = Field(default=None)
 
-    @field_validator("titulo", "estado")
+    @field_validator("titulo")
     @classmethod
-    def reject_whitespace_only(cls, value: str | None) -> str | None:
-        if value is None:
-            return value
+    def reject_whitespace_only(cls, value: str) -> str:
         cleaned = value.strip()
         if not cleaned:
             raise ValueError("El campo no puede estar vacío")
@@ -55,8 +61,10 @@ def create_app() -> FastAPI:
         return {"status": "ok"}
 
     @app.get("/tareas", response_model=list[Task])
-    def list_tasks() -> list[Task]:
-        return tasks
+    def list_tasks(estado: TaskStatus | None = None) -> list[Task]:
+        if estado is None:
+            return tasks
+        return [task for task in tasks if task.estado == estado]
 
     @app.get("/tareas/{id}", response_model=Task)
     def get_task(id: int) -> Task:

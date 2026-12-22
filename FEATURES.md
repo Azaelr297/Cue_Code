@@ -8,9 +8,12 @@ Este archivo es la fuente inicial de alcance del MVP. El proyecto parte desde ce
 ## F2 — Listado de tareas
 - `GET /tareas` responde HTTP 200 con una colección JSON de tareas.
 - En un proceso nuevo, la colección empieza vacía.
+- El query param opcional `estado` filtra el listado por estado; sin él se devuelven todas las tareas.
+- Los únicos valores aceptados para `estado` son `pendiente`, `en_progreso` y `completada`; otro valor devuelve HTTP 422 con el formato de errores de validación de FastAPI.
 
 ## F3 — Alta de tareas
 - `POST /tareas` acepta un JSON con `titulo` y `estado` no vacíos.
+- `estado` debe ser uno de `pendiente`, `en_progreso` o `completada`; los demás valores se rechazan.
 - Una solicitud válida guarda la tarea en memoria y devuelve HTTP 201 con la tarea creada.
 - Una solicitud inválida devuelve HTTP 422 mediante la validación de FastAPI.
 
@@ -18,7 +21,7 @@ Este archivo es la fuente inicial de alcance del MVP. El proyecto parte desde ce
 - El almacenamiento es en memoria; las tareas se reinician al reiniciar el proceso.
 
 ## F5 — Pruebas básicas
-- Hay pruebas automatizadas para salud, listado vacío, creación válida y validación de campos.
+- Hay pruebas automatizadas para salud, listado vacío y sin filtro, filtro por estado, creación válida y estados inválidos en POST, PATCH y GET.
 - El comando de ejecución se documenta en README.md.
 
 ## F6 — Base de proyecto
@@ -32,7 +35,8 @@ Este archivo es la fuente inicial de alcance del MVP. El proyecto parte desde ce
 
 ## F8 — Actualización parcial de una tarea por ID
 - `PATCH /tareas/{id}` actualiza uno o ambos campos: `titulo` y `estado`; los demás conservan su valor.
-- Cada campo enviado debe ser texto no vacío después de quitar espacios. Se mantienen los estados de texto no vacío que ya acepta el modelo; no hay un catálogo enumerado de estados.
+- `estado` debe ser uno de `pendiente`, `en_progreso` o `completada`, igual que en POST y en el filtro de GET. Los demás valores se rechazan.
+- `titulo` debe ser texto no vacío después de quitar espacios.
 - El cuerpo vacío, valores nulos, campos desconocidos y valores vacíos o solo de espacios se rechazan con HTTP 422 y el formato de errores de validación de FastAPI.
 - Si el ID no existe, devuelve HTTP 404 con el JSON estable `{"detail":"Tarea no encontrada"}`.
 - Hay pruebas automatizadas para actualizaciones parciales, 404 y validación de payload.
