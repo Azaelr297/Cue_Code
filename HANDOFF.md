@@ -3,12 +3,15 @@
 ## Estado y alcance
 
 Rama `feature/fix-ci-and-warning`, derivada de `main` actualizado en `8aa2db36b3129d0a0141ff48382d137f70ba8ab0`. PR #8 sigue en borrador: https://github.com/Azaelr297/Cue_Code/pull/8.
+Commit publicado: `7fa332a2a9916d076a6f5ec8e128dafeef0f458b` (`fix: preserve Python 3.10 TestClient compatibility`).
 
 Se conserva el soporte declarado para Python 3.10 y se mantiene Python 3.12 en CI. No cambia el contrato ni la implementación del API.
 
 ## Diagnóstico de GitHub Actions
 
 Los runs de PR #7 `51217379968` y `51217414280`, el run de `main` posterior al merge `51219576502` y los dos runs de PR #8 `51238974545` y `51239105042` concluyeron con `startup_failure`. En todos, GitHub muestra cero jobs y cero check-runs, sin logs descargables: checkout, instalación y pytest no llegaron a ejecutarse. En los metadatos del run consultado, `billable` estaba vacío. El intento de reejecutar el último run fue rechazado como no reintentable.
+
+El run de PR #8 posterior a este push, `51241244826` (commit `7fa332a2a9916d076a6f5ec8e128dafeef0f458b`), volvió a `startup_failure`: la API de GitHub devuelve cero jobs, cero check-runs y `billable: null`; al solicitar el log responde `log not found`.
 
 La consulta de `actions/permissions` muestra Actions habilitado y acciones permitidas. El YAML del workflow parsea localmente, y los comandos de instalación, `pip check` y pytest se reprodujeron en entornos limpios para ambas versiones de Python.
 
