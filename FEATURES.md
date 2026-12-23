@@ -61,6 +61,7 @@ Este archivo es la fuente inicial de alcance del MVP. El proyecto parte desde ce
 - En Python 3.10, los marcadores de `requirements.txt` seleccionan FastAPI/Starlette/httpx compatibles y fijan AnyIO por debajo de 4.15; en Python 3.11 o posterior seleccionan `httpx2`.
 - La prueba de compatibilidad falla específicamente si importar `TestClient` emite la advertencia de Starlette sobre el fallback de httpx; advertencias ajenas a ese caso no provocan fallo.
 - Un fallo de pruebas hace fallar el job; el resultado y el registro se consultan en los checks del pull request o commit.
+- Estado del diagnóstico (ciclo #9): el run `51243620127` del workflow CI y una sonda temporal mínima en `ubuntu-latest` (run `51248768841`, un solo `echo`, sin checkout ni dependencias) terminaron ambos en `startup_failure` antes de crear jobs/check-runs. No se identificó causa raíz ni ajuste del repositorio que la corrija; detalles y siguiente paso están en `HANDOFF.md`.
 
 ## Fuera de alcance del scaffold
 - No copiar, publicar ni reutilizar el contenido de `proyecto-prueba`.
