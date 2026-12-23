@@ -6,23 +6,29 @@ Este archivo es la fuente inicial de alcance del MVP. El proyecto parte desde ce
 - `GET /health` responde HTTP 200 con JSON que indica estado saludable.
 
 ## F2 — Listado de tareas
-- `GET /tareas` responde HTTP 200 con una colección JSON de tareas.
-- En un proceso nuevo, la colección empieza vacía.
-- El query param opcional `estado` filtra el listado por estado; sin él se devuelven todas las tareas.
+- `GET /tareas` responde HTTP 200 con una colección JSON de tareas almacenadas en SQLite.
+- El listado conserva las tareas después de reiniciar el proceso.
+- El query param opcional `estado` filtra el listado; sin él se devuelven todas las tareas.
 - Los únicos valores aceptados para `estado` son `pendiente`, `en_progreso` y `completada`; otro valor devuelve HTTP 422 con el formato de errores de validación de FastAPI.
 
 ## F3 — Alta de tareas
 - `POST /tareas` acepta un JSON con `titulo` y `estado` no vacíos.
 - `estado` debe ser uno de `pendiente`, `en_progreso` o `completada`; los demás valores se rechazan.
-- Una solicitud válida guarda la tarea en memoria y devuelve HTTP 201 con la tarea creada.
+- Una solicitud válida guarda la tarea en SQLite y devuelve HTTP 201 con la tarea creada.
 - Una solicitud inválida devuelve HTTP 422 mediante la validación de FastAPI.
 
-## F4 — Persistencia inicial
-- El almacenamiento es en memoria; las tareas se reinician al reiniciar el proceso.
+## F4 — Persistencia SQLite
+- La aplicación crea automáticamente el archivo de base de datos y la tabla `tareas` si no existen.
+- Por defecto, el archivo es `tareas.db` en la carpeta raíz del proyecto.
+- `CUE_CODE_DB_PATH` permite elegir una ruta absoluta o relativa a la raíz del proyecto.
+- Las tareas sobreviven a la detención y al reinicio del proceso; los IDs no se reutilizan al borrar tareas.
+- Las pruebas seleccionan una ruta SQLite temporal por caso y no alteran la base predeterminada.
 
 ## F5 — Pruebas básicas
-- Hay pruebas automatizadas para salud, listado vacío y sin filtro, filtro por estado, creación válida y estados inválidos en POST, PATCH y GET.
-- El comando de ejecución se documenta en README.md.
+- Hay pruebas automatizadas para salud, listado, filtro de estado, creación, consulta individual, actualización parcial, borrado y validaciones 404/422.
+- Una prueba crea una tarea, construye otra instancia de la aplicación y confirma la persistencia en el listado y el GET individual.
+- Cada prueba usa un archivo SQLite aislado bajo el directorio temporal de pytest.
+- El comando de ejecución, la configuración de la base y la receta smoke se documentan en README.md.
 
 ## F6 — Base de proyecto
 - La rama inicial `main` contiene `README.md`, `.gitignore`, `FEATURES.md`, código base y pruebas.
@@ -34,8 +40,8 @@ Este archivo es la fuente inicial de alcance del MVP. El proyecto parte desde ce
 - Hay pruebas automatizadas para ambos resultados.
 
 ## F8 — Actualización parcial de una tarea por ID
-- `PATCH /tareas/{id}` actualiza uno o ambos campos: `titulo` y `estado`; los demás conservan su valor.
-- `estado` debe ser uno de `pendiente`, `en_progreso` o `completada`, igual que en POST y en el filtro de GET. Los demás valores se rechazan.
+- `PATCH /tareas/{id}` actualiza uno o ambos campos: `titulo` y/o `estado`; los demás conservan su valor.
+- `estado` debe ser uno de `pendiente`, `en_progreso` y `completada`, igual que en POST y en el filtro de GET. Los demás valores se rechazan.
 - `titulo` debe ser texto no vacío después de quitar espacios.
 - El cuerpo vacío, valores nulos, campos desconocidos y valores vacíos o solo de espacios se rechazan con HTTP 422 y el formato de errores de validación de FastAPI.
 - Si el ID no existe, devuelve HTTP 404 con el JSON estable `{"detail":"Tarea no encontrada"}`.
@@ -51,5 +57,5 @@ Este archivo es la fuente inicial de alcance del MVP. El proyecto parte desde ce
 
 ## Fuera de alcance del scaffold
 - No copiar, publicar ni reutilizar el contenido de `proyecto-prueba`.
-- No implementar usuarios, autenticación, proyectos CRUD ni persistencia durable.
-- La verificación smoke de los endpoints corresponde al Agente Verificador después de la revisión estática e instrucciones de coordinación.
+- No implementar usuarios ni autenticación.
+- La verificación smoke de los endpoints corresponde al Agente Verificador después de la aprobación del Revisor y de las instrucciones de coordinación.

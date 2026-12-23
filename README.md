@@ -4,7 +4,7 @@ API mínima para tareas de proyectos de código, construida desde cero con Pytho
 
 ## Requisitos
 
-Python 3.10 o posterior.
+Python 3.10 o posterior. SQLite se usa mediante el módulo estándar de Python; no requiere una dependencia adicional.
 
 ## Instalación y ejecución
 
@@ -17,63 +17,108 @@ uvicorn app.main:app --reload
 
 La API queda disponible en `http://127.0.0.1:8000`. Documentación interactiva: `http://127.0.0.1:8000/docs`.
 
+## Persistencia SQLite
+
+La aplicación guarda las tareas en `tareas.db`, en la carpeta raíz del proyecto. Al iniciar la aplicación crea automáticamente la base y la tabla `tareas` si todavía no existen. El archivo se conserva al detener y volver a iniciar el servidor.
+
+Para usar otra ubicación, configura `CUE_CODE_DB_PATH` antes de iniciar Uvicorn. Acepta una ruta absoluta o una ruta relativa a la carpeta del proyecto:
+
+```bash
+CUE_CODE_DB_PATH=/tmp/cue-code/tareas.db uvicorn app.main:app --reload
+```
+
+La variable se lee cuando se crea la aplicación. Para comenzar desde cero con la base predeterminada, detén el servidor y elimina `tareas.db` (y, si existen, sus archivos auxiliares `tareas.db-wal`, `tareas.db-shm` y `tareas.db-journal`). No elimines la base si necesitas conservar las tareas.
+
 ## Endpoints
 
-- `GET /health`: devuelve `{"status":"ok"}`.
-- `GET /tareas`: devuelve todas las tareas guardadas en memoria. Acepta el query param opcional `estado` para filtrar por `pendiente`, `en_progreso` o `completada`; otro valor responde HTTP 422.
-- `GET /tareas/{id}`: devuelve la tarea solicitada; si no existe, responde HTTP 404 con `{"detail":"Tarea no encontrada"}`.
+- `GET /health`: devuelve `{"status":"ok"}` con HTTP 200.
+- `GET /tareas`: devuelve todas las tareas guardadas en SQLite con HTTP 200. Acepta el query param opcional `estado` para filtrar por `pendiente`, `en_progreso` o `completada`; otro valor responde HTTP 422.
+- `GET /tareas/{id}`: devuelve la tarea solicitada con HTTP 200; si no existe, responde HTTP 404 con `{"detail":"Tarea no encontrada"}`.
 - `POST /tareas`: recibe `{"titulo":"...","estado":"..."}` y devuelve la tarea creada con HTTP 201. `estado` debe ser `pendiente`, `en_progreso` o `completada`; otro valor responde HTTP 422.
 - `PATCH /tareas/{id}`: acepta uno o ambos campos de la tarea, por ejemplo `{"titulo":"..."}` o `{"estado":"en_progreso"}`. Los campos omitidos no cambian. `estado` debe ser `pendiente`, `en_progreso` o `completada`; valores no permitidos y cuerpos inválidos responden HTTP 422.
 - `DELETE /tareas/{id}`: elimina la tarea y responde HTTP 204 sin cuerpo. Si no existe —también en un segundo borrado— responde HTTP 404 con `{"detail":"Tarea no encontrada"}`.
 
-Los datos se mantienen en memoria durante la vida del proceso y se reinician al reiniciarlo.
+Los IDs son incrementales y no se reutilizan después de borrar una tarea.
 
-## Pruebas
+## Pruebas automatizadas
 
 ```bash
 python -m pytest -q
 ```
 
-## Verificación smoke manual
+Cada prueba configura `CUE_CODE_DB_PATH` con un archivo propio bajo el directorio temporal de pytest. Por eso las pruebas no escriben ni borran tareas de `tareas.db`; pytest limpia los archivos aislados al terminar. La prueba de persistencia usa una ruta temporal compartida por dos instancias de la aplicación para confirmar que la tarea sobrevive al reinicio.
 
-Reinicia la API para empezar con la lista en memoria vacía y corre estas solicitudes. Los GET de lista cubren ausencia de filtro, un filtro válido entre estados distintos (debe devolver solo la coincidencia) y un filtro inválido (HTTP 422). El POST y PATCH con estado inválido también deben responder HTTP 422; el PATCH inválido no debe cambiar la tarea. Los IDs inexistentes y el segundo DELETE deben responder HTTP 404 con el JSON indicado, el DELETE exitoso HTTP 204 sin cuerpo y el cuerpo vacío del PATCH HTTP 422. Tras borrar, comprueba que el GET individual devuelve 404 y el listado ya no contiene la tarea:
+## Verificación smoke en vivo
+
+Usa una base temporal para que el smoke no lea ni modifique la base de desarrollo. En una terminal, crea un directorio temporal, imprime la ruta y lanza el servidor con esa base. Guarda la ruta impresa: la misma debe usarse en ambos lanzamientos.
 
 ```bash
-curl -i http://127.0.0.1:8000/health
-curl -i http://127.0.0.1:8000/tareas
-curl -i 'http://127.0.0.1:8000/tareas?estado=en%20progreso'
+DB_DIR="$(mktemp -d /tmp/cue-code-smoke.XXXXXX)"
+DB_FILE="$DB_DIR/tareas.db"
+printf 'CUE_CODE_DB_PATH=%s\n' "$DB_FILE"
+CUE_CODE_DB_PATH="$DB_FILE" uvicorn app.main:app --port 8000
+```
+
+En otra terminal, configura exactamente el `CUE_CODE_DB_PATH` impreso. Sobre el primer lanzamiento, verifica las respuestas indicadas y conserva la tarea pendiente para probar el reinicio:
+
+```bash
+export CUE_CODE_DB_PATH='/tmp/cue-code-smoke.XXXXXX/tareas.db' # reemplaza por la ruta impresa
+curl -i http://127.0.0.1:8000/health                         # 200
+curl -i http://127.0.0.1:8000/tareas                         # 200, [] al inicio
 curl -i -X POST http://127.0.0.1:8000/tareas \
   -H 'Content-Type: application/json' \
-  -d '{"titulo":"Verificación smoke","estado":"pendiente"}'
+  -d '{"titulo":"Persistir tras reinicio","estado":"pendiente"}' # 201; guarda su ID
 curl -i -X POST http://127.0.0.1:8000/tareas \
   -H 'Content-Type: application/json' \
-  -d '{"titulo":"Estado inválido","estado":"en progreso"}'
+  -d '{"titulo":"Filtro de regresión","estado":"en_progreso"}' # 201
 curl -i -X POST http://127.0.0.1:8000/tareas \
   -H 'Content-Type: application/json' \
-  -d '{"titulo":"Otra tarea","estado":"en_progreso"}'
-curl -i http://127.0.0.1:8000/tareas
-curl -i 'http://127.0.0.1:8000/tareas?estado=pendiente'
-curl -i http://127.0.0.1:8000/tareas/1
+  -d '{"titulo":"Tarea completada","estado":"completada"}' # 201
+curl -i -X POST http://127.0.0.1:8000/tareas \
+  -H 'Content-Type: application/json' \
+  -d '{"titulo":"Estado inválido","estado":"en progreso"}' # 422
+curl -i http://127.0.0.1:8000/tareas                         # 200, las tres tareas
+curl -i 'http://127.0.0.1:8000/tareas?estado=en_progreso'   # 200, solo la coincidencia
+curl -i 'http://127.0.0.1:8000/tareas?estado=en%20progreso' # 422
+curl -i http://127.0.0.1:8000/tareas/1                      # 200, tarea pendiente
 curl -i -X PATCH http://127.0.0.1:8000/tareas/1 \
   -H 'Content-Type: application/json' \
-  -d '{"titulo":"Verificación smoke actualizada"}'
+  -d '{"titulo":"Título actualizado"}'                    # 200
 curl -i -X PATCH http://127.0.0.1:8000/tareas/1 \
   -H 'Content-Type: application/json' \
-  -d '{"estado":"en progreso"}'
-curl -i http://127.0.0.1:8000/tareas/1
+  -d '{"estado":"en progreso"}'                           # 422
+curl -i http://127.0.0.1:8000/tareas/999999                  # 404, JSON estable
 curl -i -X PATCH http://127.0.0.1:8000/tareas/999999 \
   -H 'Content-Type: application/json' \
-  -d '{"titulo":"No existe"}'
+  -d '{"titulo":"No existe"}'                              # 404, JSON estable
 curl -i -X PATCH http://127.0.0.1:8000/tareas/1 \
-  -H 'Content-Type: application/json' \
-  -d '{}'
-curl -i -X DELETE http://127.0.0.1:8000/tareas/1
-curl -i http://127.0.0.1:8000/tareas/1
-curl -i http://127.0.0.1:8000/tareas
-curl -i -X DELETE http://127.0.0.1:8000/tareas/1
-curl -i -X DELETE http://127.0.0.1:8000/tareas/999999
+  -H 'Content-Type: application/json' -d '{}'                # 422
+curl -i -X DELETE http://127.0.0.1:8000/tareas/3             # 204, cuerpo vacío
+curl -i http://127.0.0.1:8000/tareas/3                      # 404
+curl -i -X DELETE http://127.0.0.1:8000/tareas/3             # 404, segundo borrado
+curl -i http://127.0.0.1:8000/tareas                         # 200, tareas 1 y 2
+```
+
+Detén el servidor con `Ctrl-C` y espera a que termine el proceso. Ese cleanup detiene la instancia, pero **no borres el archivo SQLite**. Vuelve a lanzar el servidor con la misma ruta:
+
+```bash
+CUE_CODE_DB_PATH='/tmp/cue-code-smoke.XXXXXX/tareas.db' uvicorn app.main:app --port 8000
+```
+
+Reemplaza la ruta de ejemplo por el valor impreso en el primer lanzamiento. Confirma que el listado y el GET individual conservan la tarea creada y su título actualizado:
+
+```bash
+curl -i http://127.0.0.1:8000/tareas                         # 200, tareas 1 y 2 aún existen
+curl -i http://127.0.0.1:8000/tareas/1                      # 200, título actualizado y estado pendiente
+```
+
+Al terminar, detén el servidor. Solo después, limpia el directorio temporal creado para este smoke (no la base predeterminada):
+
+```bash
+rm -f "$DB_FILE" "$DB_FILE-wal" "$DB_FILE-shm" "$DB_FILE-journal"
+rmdir "$DB_DIR"
 ```
 
 ## Flujo de cambios
 
-El scaffold inicial corresponde a `main`. Las funcionalidades posteriores se implementan en ramas `feature/...` y se proponen mediante pull request en borrador. La verificación smoke por el Agente Verificador se realiza después de la revisión estática y de las instrucciones de coordinación.
+El scaffold inicial corresponde a `main`. Las funcionalidades posteriores se implementan en ramas `feature/...` y se proponen mediante pull request en borrador. La revisión estática precede a la verificación smoke en vivo; el merge requiere aprobación explícita del propietario.

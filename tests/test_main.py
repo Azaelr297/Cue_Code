@@ -8,6 +8,11 @@ def make_client() -> TestClient:
     return TestClient(create_app())
 
 
+@pytest.fixture(autouse=True)
+def isolate_database(tmp_path, monkeypatch) -> None:
+    monkeypatch.setenv("CUE_CODE_DB_PATH", str(tmp_path / "tareas.sqlite3"))
+
+
 def test_health_returns_ok() -> None:
     response = make_client().get("/health")
 
@@ -133,6 +138,21 @@ def test_create_task_returns_created_task() -> None:
         "estado": "pendiente",
     }
     assert client.get("/tareas").json() == [response.json()]
+
+
+def test_tasks_persist_after_recreating_app(tmp_path) -> None:
+    database_path = tmp_path / "persistencia.sqlite3"
+    payload = {"titulo": "Persistir entre reinicios", "estado": "en_progreso"}
+
+    with TestClient(create_app(db_path=database_path)) as first_client:
+        created = first_client.post("/tareas", json=payload)
+        assert created.status_code == 201
+
+    with TestClient(create_app(db_path=database_path)) as restarted_client:
+        assert restarted_client.get("/tareas").json() == [created.json()]
+        task_id = created.json()["id"]
+        persisted = restarted_client.get(f"/tareas/{task_id}")
+        assert persisted.json() == created.json()
 
 
 def test_create_task_rejects_blank_fields() -> None:
