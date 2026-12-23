@@ -4,7 +4,7 @@ API mínima para tareas de proyectos de código, construida desde cero con Pytho
 
 ## Requisitos
 
-Python 3.10 o posterior. SQLite se usa mediante el módulo estándar de Python; no requiere una dependencia adicional.
+Python 3.10 o posterior. `requirements.txt` elige dependencias compatibles con la versión: en Python 3.10 usa FastAPI/Starlette/httpx compatibles y limita AnyIO a `<4.15`; en Python 3.11 o posterior usa `httpx2`, que requiere Python 3.11+. SQLite se usa mediante el módulo estándar de Python; no requiere una dependencia adicional.
 
 ## Instalación y ejecución
 
@@ -48,11 +48,11 @@ python -m pip check
 python -m pytest -q
 ```
 
-Cada prueba configura `CUE_CODE_DB_PATH` con un archivo propio bajo el directorio temporal de pytest. Por eso las pruebas no escriben ni borran tareas de `tareas.db`; pytest limpia los archivos aislados al terminar. La prueba de persistencia usa una ruta temporal compartida por dos instancias de la aplicación para confirmar que la tarea sobrevive al reinicio. Otra prueba convierte en error las advertencias al importar `TestClient`, para detectar una regresión en la integración de pruebas de Starlette.
+Cada prueba configura `CUE_CODE_DB_PATH` con un archivo propio bajo el directorio temporal de pytest. Por eso las pruebas no escriben ni borran tareas de `tareas.db`; pytest limpia los archivos aislados al terminar. La prueba de persistencia usa una ruta temporal compartida por dos instancias de la aplicación para confirmar que la tarea sobrevive al reinicio. La prueba de compatibilidad captura las advertencias al importar `TestClient` y falla solo ante la advertencia de Starlette que indica el fallback de `httpx`; otras advertencias de dependencias no relacionadas no hacen fallar esa prueba.
 
 ## Integración continua
 
-Cada pull request dirigido a `main` ejecuta en GitHub Actions, con Python 3.12, la instalación de `requirements.txt`, `python -m pip check` y `python -m pytest -q`. El flujo también corre en cada push a `main`. Para consultar el resultado, abre el pull request y revisa **Checks**; el check de CI muestra si la suite pasó o falló y permite abrir el registro de pytest. Para reproducir las mismas etapas localmente, ejecuta los comandos del apartado de pruebas en un entorno virtual limpio.
+Cada pull request dirigido a `main` ejecuta en GitHub Actions una matriz con Python 3.10 y 3.12; conserva 3.12 y valida también el soporte declarado para 3.10. En cada versión, CI instala `requirements.txt`, ejecuta `python -m pip check` y `python -m pytest -q`; el flujo también corre en cada push a `main`. Para reproducir la matriz localmente, crea un entorno virtual limpio con cada versión de Python y ejecuta los comandos del apartado de pruebas. Para consultar el resultado remoto, abre el pull request y revisa **Checks**.
 
 ## Verificación smoke en vivo
 
