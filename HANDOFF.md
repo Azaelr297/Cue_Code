@@ -1,18 +1,24 @@
-# Cue_Code — handoff del ciclo #6: persistencia SQLite
+# Cue_Code — handoff del ciclo #7: integración continua con GitHub Actions
 
-## Cambio semántico que deben revisar Revisor y Verificador
+## Alcance
 
-El esquema y los códigos de respuesta existentes del API se conservan, incluido HTTP 201 para `POST /tareas`, HTTP 200 para las lecturas y el PATCH exitosos, HTTP 204 para DELETE, y los cuerpos JSON actuales de 404/422. Sin embargo, cambia la semántica observable de `GET /tareas`: antes la colección era volátil y se vaciaba al reiniciar el proceso; ahora las tareas aceptadas por `POST /tareas` se guardan en SQLite y el listado —así como `GET /tareas/{id}`— las conserva después de reiniciar la aplicación. Verificar esa persistencia además de las regresiones de CRUD y del filtro `?estado=`.
+Agregar `.github/workflows/ci.yml` para ejecutar la suite completa de pytest en pushes a `main` y pull requests hacia `main`. El job configura Python 3.12, instala `requirements.txt` y ejecuta `python -m pytest -q`; un fallo de pytest falla el job. No se levanta el servidor ni se ejecuta smoke en este workflow.
 
-## Almacenamiento y pruebas
+No cambia el contrato del API. No se modificaron archivos de `app/` ni `tests/`. `requirements.txt` ya incluye pytest y las dependencias necesarias, así que no se añadieron ni cambiaron dependencias.
 
-La base predeterminada es `tareas.db` en la raíz del proyecto. `CUE_CODE_DB_PATH` permite elegir otra ruta absoluta o relativa a esa raíz. La aplicación crea automáticamente la tabla `tareas` si no existe. Las pruebas asignan un archivo bajo `tmp_path` a cada caso; una prueba dedicada comparte una ruta temporal entre dos instancias de la app para confirmar persistencia. Pytest limpia esos archivos temporales; para resetear una base manual, detener primero el servidor y borrar solo el archivo configurado y sus eventuales archivos auxiliares SQLite.
+## Archivos del ciclo
 
-## Archivos y estado del ciclo
+- `.github/workflows/ci.yml`: job CI para pytest.
+- `README.md`: cómo opera CI y dónde revisar el check; la receta local de pytest y la receta smoke existente se conservan.
+- `FEATURES.md`: F10 documenta los criterios de CI.
+- `HANDOFF.md`: alcance y estado de entrega.
 
-- `app/main.py` y `app/storage.py`: integración de SQLite y operaciones CRUD parametrizadas.
-- `tests/test_main.py`: aislamiento por prueba y persistencia al recrear la app.
-- `FEATURES.md` y `README.md`: alcance actualizado, configuración y receta smoke de reinicio/CRUD/filtro.
-- `.gitignore`: exclusión de bases y archivos auxiliares.
+## Base y estado
 
-Rama `feature/sqlite-persistencia`, creada desde `main` `d2cd3ad863bbf9e69019b917a587a367167a663e`. PR borrador #6: https://github.com/Azaelr297/Cue_Code/pull/6. No correr pytest ni smoke en vivo hasta la aprobación estática del Revisor. No hacer merge; después de una verificación `clean`, esperar aprobación explícita del propietario.
+Rama `feature/ci-github-actions`, creada desde `main` en `d46cf3b6131ace0ff4fadf2719ccf2a446338321`.
+
+Commit de implementación: `6cee3052ab61f217496a64e68fd69b21774a9c42` (`ci: run pytest with GitHub Actions`).
+
+PR borrador #7: https://github.com/Azaelr297/Cue_Code/pull/7
+
+El handoff está listo. El implementador no ha iniciado la revisión estática ni la verificación; esperar el despacho del Orquestador antes de iniciar ambas. El Verificador de este ciclo debe confirmar que el YAML está bien formado y que pytest local conserva su comportamiento y termina en `clean`; no necesita esperar a que el workflow corra en GitHub antes del merge.
