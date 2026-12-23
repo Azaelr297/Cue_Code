@@ -1,8 +1,14 @@
+import os
+from contextlib import asynccontextmanager
 from enum import Enum
+from pathlib import Path
+from typing import AsyncIterator
 
 from fastapi import FastAPI, HTTPException, Response, status
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from pydantic.json_schema import SkipJsonSchema
+
+from app.storage import TaskRepository
 
 
 class TaskStatus(str, Enum):
@@ -53,10 +59,27 @@ class Task(TaskCreate):
     id: int
 
 
-def create_app() -> FastAPI:
-    app = FastAPI(title="Cue_Code API", version="0.1.0")
-    tasks: list[Task] = []
-    next_task_id = 1
+def _database_path(db_path: str | Path | None) -> Path:
+    project_root = Path(__file__).resolve().parent.parent
+    if db_path is None:
+        configured_path = os.environ.get("CUE_CODE_DB_PATH")
+        db_path = configured_path if configured_path else project_root / "tareas.db"
+
+    path = Path(db_path).expanduser()
+    if not path.is_absolute():
+        path = project_root / path
+    return path
+
+
+def create_app(db_path: str | Path | None = None) -> FastAPI:
+    repository = TaskRepository(_database_path(db_path))
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        repository.initialize()
+        yield
+
+    app = FastAPI(title="Cue_Code API", version="0.1.0", lifespan=lifespan)
 
     @app.get("/health")
     def health() -> dict[str, str]:
@@ -64,52 +87,44 @@ def create_app() -> FastAPI:
 
     @app.get("/tareas", response_model=list[Task])
     def list_tasks(estado: TaskStatus | None = None) -> list[Task]:
-        if estado is None:
-            return tasks
-        return [task for task in tasks if task.estado == estado]
+        value = estado.value if estado is not None else None
+        return [Task(**task) for task in repository.list_tasks(value)]
 
     @app.get("/tareas/{id}", response_model=Task)
     def get_task(id: int) -> Task:
-        for task in tasks:
-            if task.id == id:
-                return task
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Tarea no encontrada",
-        )
+        task = repository.get_task(id)
+        if task is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Tarea no encontrada",
+            )
+        return Task(**task)
 
     @app.patch("/tareas/{id}", response_model=Task)
     def update_task(id: int, changes: TaskUpdate) -> Task:
-        for index, task in enumerate(tasks):
-            if task.id == id:
-                updated_task = task.model_copy(
-                    update=changes.model_dump(exclude_unset=True)
-                )
-                tasks[index] = updated_task
-                return updated_task
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Tarea no encontrada",
+        updated_task = repository.update_task(
+            id, changes.model_dump(mode="json", exclude_unset=True)
         )
+        if updated_task is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Tarea no encontrada",
+            )
+        return Task(**updated_task)
 
     @app.delete("/tareas/{id}", status_code=status.HTTP_204_NO_CONTENT)
     def delete_task(id: int) -> Response:
-        for index, task in enumerate(tasks):
-            if task.id == id:
-                del tasks[index]
-                return Response(status_code=status.HTTP_204_NO_CONTENT)
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Tarea no encontrada",
-        )
+        if not repository.delete_task(id):
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Tarea no encontrada",
+            )
+        return Response(status_code=status.HTTP_204_NO_CONTENT)
 
     @app.post("/tareas", response_model=Task, status_code=status.HTTP_201_CREATED)
     def create_task(task: TaskCreate) -> Task:
-        nonlocal next_task_id
-        created = Task(id=next_task_id, **task.model_dump())
-        next_task_id += 1
-        tasks.append(created)
-        return created
+        created = repository.create_task(task.titulo, task.estado.value)
+        return Task(**created)
 
     return app
 
