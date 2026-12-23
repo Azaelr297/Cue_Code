@@ -54,6 +54,8 @@ Cada prueba configura `CUE_CODE_DB_PATH` con un archivo propio bajo el directori
 
 Cada pull request dirigido a `main` ejecuta en GitHub Actions una matriz con Python 3.10 y 3.12; conserva 3.12 y valida también el soporte declarado para 3.10. En cada versión, CI instala `requirements.txt`, ejecuta `python -m pip check` y `python -m pytest -q`; el flujo también corre en cada push a `main`. Para reproducir la matriz localmente, crea un entorno virtual limpio con cada versión de Python y ejecuta los comandos del apartado de pruebas. Para consultar el resultado remoto, abre el pull request y revisa **Checks**.
 
+Si GitHub muestra `startup_failure` y no crea jobs ni check-runs, ese run no llegó a ejecutar `pip` o `pytest`; la receta local no diagnostica la causa interna de arranque. Registra el run y la suite, confirma que la configuración visible de Actions permite el workflow y solicita a GitHub Support que identifique la razón interna antes de cambiar código o configuración. El estado específico de este incidente está en [HANDOFF.md](HANDOFF.md).
+
 ## Verificación smoke en vivo
 
 Usa una base temporal para que el smoke no lea ni modifique la base de desarrollo. En una terminal, crea un directorio temporal, imprime la ruta y lanza el servidor con esa base. Guarda la ruta impresa: la misma debe usarse en ambos lanzamientos.
