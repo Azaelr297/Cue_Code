@@ -3,19 +3,25 @@
 ## Estado y alcance
 
 Rama `feature/fix-ci-and-warning`, derivada de `main` actualizado en `8aa2db36b3129d0a0141ff48382d137f70ba8ab0`. PR #8 sigue en borrador: https://github.com/Azaelr297/Cue_Code/pull/8.
-Commit publicado: `7fa332a2a9916d076a6f5ec8e128dafeef0f458b` (`fix: preserve Python 3.10 TestClient compatibility`).
+Commits previos a esta actualización: `7fa332a2a9916d076a6f5ec8e128dafeef0f458b` (`fix: preserve Python 3.10 TestClient compatibility`) y `759304d9cde5be5146132ee6afe15fdce16e0762` (HANDOFF/evidencia del run anterior).
 
 Se conserva el soporte declarado para Python 3.10 y se mantiene Python 3.12 en CI. No cambia el contrato ni la implementación del API.
 
 ## Diagnóstico de GitHub Actions
 
-Los runs de PR #7 `51217379968` y `51217414280`, el run de `main` posterior al merge `51219576502` y los dos runs de PR #8 `51238974545` y `51239105042` concluyeron con `startup_failure`. En todos, GitHub muestra cero jobs y cero check-runs, sin logs descargables: checkout, instalación y pytest no llegaron a ejecutarse. En los metadatos del run consultado, `billable` estaba vacío. El intento de reejecutar el último run fue rechazado como no reintentable.
+Los runs de PR #7 `51217379968` y `51217414280`, el run de `main` posterior al merge `51219576502` y los runs de PR #8 `51238974545`, `51239105042`, `51241244826` y `51241376296` concluyeron con `startup_failure`. Los dos más recientes tienen cero jobs, cero check-runs y `billable: null`; descargar sus logs responde `log not found`. El último run, `51241376296`, corresponde al HEAD actual `759304d9cde5be5146132ee6afe15fdce16e0762`, con workflow `CI`, ID `464754423` y ruta `.github/workflows/ci.yml`, que sigue activo.
 
-El run de PR #8 posterior a este push, `51241244826` (commit `7fa332a2a9916d076a6f5ec8e128dafeef0f458b`), volvió a `startup_failure`: la API de GitHub devuelve cero jobs, cero check-runs y `billable: null`; al solicitar el log responde `log not found`.
+El resumen de `gh run view --verbose` sí muestra la frase genérica `This run likely failed because of a workflow file issue.` No señala línea ni causa. El YAML se parsea localmente, contiene el job `pytest` y la matriz Python 3.10/3.12; además, `actionlint` v1.7.12 termina sin errores. Esto reduce la posibilidad de un error estático obvio, pero no prueba que GitHub no tenga un problema de configuración o procesamiento del workflow. No se debe tomar la frase genérica como diagnóstico definitivo.
 
-La consulta de `actions/permissions` muestra Actions habilitado y acciones permitidas. El YAML del workflow parsea localmente, y los comandos de instalación, `pip check` y pytest se reprodujeron en entornos limpios para ambas versiones de Python.
+Las capturas que Azael adjuntó muestran varios runs consecutivos fallidos en la rama y el detalle del `pull_request` al commit `759304d`: “Falla al iniciar”, duración 0 s y sin artefactos ni tiempo facturable. Corroboran que el job no arrancó, pero no muestran el motivo.
 
-**Conclusión observable:** el fallo ocurre antes de que GitHub cree el job. Los metadatos disponibles no exponen la causa interna de ese inicio fallido. No hay evidencia para atribuirlo a `pip check`, a pytest, al YAML o a una dependencia. El paso `pip check` queda como validación de consistencia dentro de un job; no puede corregir ni explicar un fallo pre-job. No hay check verde confirmado en GitHub.
+La configuración del repositorio confirma Actions habilitado, acciones permitidas (`all`), workflow activo, repositorio privado y no archivado. El endpoint de uso de caché de Actions informa 0 bytes y 0 cachés activas; esto no representa el almacenamiento total de artifacts. Los endpoints de facturación personal (`/users/Azaelr297/settings/billing/usage`, su resumen y el endpoint heredado de Actions) responden `403 Resource not accessible by integration`; por tanto, desde esta sesión no se puede ver el uso, los límites ni las alertas de pago de la cuenta. La consulta anterior del endpoint de facturación del repositorio devolvió 404 y tampoco determina la causa.
+
+**Dato que Azael debe confirmar en GitHub:** en la cuenta dueña del repositorio, abrir **Settings → Billing & licensing → Usage**, filtrar por **GitHub Actions** y revisar el período actual: cómputo incluido y consumido/restante, uso o límite de almacenamiento de Actions, presupuesto/límite de gasto y cualquier alerta de pago rechazado o método de pago requerido. También confirmar si la cuenta conserva un plan heredado por repositorio, que la documentación de GitHub señala como excepción para Actions en repositorios privados. Compartir los valores y mensajes visibles; no aumentar presupuesto ni añadir un método de pago sin autorización explícita.
+
+La [documentación oficial de facturación de Actions](https://docs.github.com/billing/managing-billing-for-github-actions/about-billing-for-github-actions) describe los límites de cómputo, almacenamiento y presupuesto; la [guía de disponibilidad y facturación](https://docs.github.com/en/actions/concepts/billing-and-usage) menciona la excepción de planes heredados por repositorio. La API de GitHub Status reportó “All Systems Operational” y ningún incidente sin resolver al momento de la consulta.
+
+**Conclusión observable:** GitHub no creó el job y no expone una causa concreta en los metadatos disponibles. Hay una pista genérica que recomienda revisar el archivo del workflow, pero la validación estática local pasó y no se identificó un error corregible; no se atribuye el fallo al workflow, a `pip check`, a pytest ni a dependencias. Si Azael confirma uso y presupuesto normales, ausencia de alertas y un plan compatible, el siguiente paso es escalar a GitHub con los runs `51241376296` y `51241244826`, junto con el workflow ID `464754423`. No hay check verde confirmado; PR #8 permanece en borrador y no se hace merge ni se declara `clean`.
 
 ## Compatibilidad de `httpx2` y Python 3.10
 
