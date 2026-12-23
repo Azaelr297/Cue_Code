@@ -55,6 +55,11 @@ Este archivo es la fuente inicial de alcance del MVP. El proyecto parte desde ce
 - Hay pruebas automatizadas para el borrado exitoso, 404, el segundo borrado y la unicidad de IDs tras eliminar.
 - La receta smoke de README.md verifica el DELETE y comprueba que el GET individual devuelve 404 y que el listado ya no incluye la tarea.
 
+## F10 — Integración continua con GitHub Actions
+- `.github/workflows/ci.yml` ejecuta la suite completa de pytest en cada push a `main` y en cada pull request dirigido a `main`.
+- El job usa Python 3.12 e instala las dependencias de `requirements.txt` antes de ejecutar `python -m pytest -q`.
+- Un fallo de pruebas hace fallar el job; el resultado y el registro se consultan en los checks del pull request o commit.
+
 ## Fuera de alcance del scaffold
 - No copiar, publicar ni reutilizar el contenido de `proyecto-prueba`.
 - No implementar usuarios ni autenticación.

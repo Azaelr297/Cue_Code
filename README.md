@@ -48,6 +48,10 @@ python -m pytest -q
 
 Cada prueba configura `CUE_CODE_DB_PATH` con un archivo propio bajo el directorio temporal de pytest. Por eso las pruebas no escriben ni borran tareas de `tareas.db`; pytest limpia los archivos aislados al terminar. La prueba de persistencia usa una ruta temporal compartida por dos instancias de la aplicación para confirmar que la tarea sobrevive al reinicio.
 
+## Integración continua
+
+Cada pull request dirigido a `main` ejecuta `pytest` en GitHub Actions con Python 3.12 y las dependencias de `requirements.txt`. El flujo también corre en cada push a `main`. Para consultar el resultado, abre el pull request y revisa **Checks**; el check de CI muestra si la suite pasó o falló y permite abrir el registro de pytest.
+
 ## Verificación smoke en vivo
 
 Usa una base temporal para que el smoke no lea ni modifique la base de desarrollo. En una terminal, crea un directorio temporal, imprime la ruta y lanza el servidor con esa base. Guarda la ruta impresa: la misma debe usarse en ambos lanzamientos.
