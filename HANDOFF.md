@@ -31,4 +31,6 @@ En un entorno virtual limpio con Python 3.12.3:
 
 ## Estado del handoff
 
-Implementación y reproducción local listas. Falta publicar el commit y PR en borrador, y confirmar que el check de CI del PR termine en verde. El Verificador no puede reportar `clean` sin esa confirmación. Revisor y Verificador permanecen en espera del despacho del Orquestador. Si la nueva ejecución vuelve a terminar antes de crear jobs y no expone logs, Azael deberá confirmarlo en la app; ese caso no equivale a CI verde.
+Commit de implementación: `b97215cd22eada15cbfb45651151cb996cb1466b` (`fix: improve CI dependency validation`). PR en borrador #8: https://github.com/Azaelr297/Cue_Code/pull/8.
+
+El primer run de CI del PR #8 (`51238974545`) terminó en `startup_failure`, también con cero jobs/check-runs y sin logs. No hay check verde en el PR. El Verificador no puede reportar `clean` hasta confirmar que el workflow corrió en el PR y terminó en verde. Revisor y Verificador permanecen en espera del despacho del Orquestador. Si la siguiente ejecución repite el fallo sin diagnóstico consultable, Azael deberá confirmarlo en la app antes de considerar el merge.
