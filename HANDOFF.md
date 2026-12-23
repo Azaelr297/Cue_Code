@@ -1,24 +1,34 @@
-# Cue_Code — handoff del ciclo #7: integración continua con GitHub Actions
+# Cue_Code — handoff del ciclo #8: CI y advertencia de TestClient
 
-## Alcance
+## Alcance y contrato
 
-Agregar `.github/workflows/ci.yml` para ejecutar la suite completa de pytest en pushes a `main` y pull requests hacia `main`. El job configura Python 3.12, instala `requirements.txt` y ejecuta `python -m pytest -q`; un fallo de pytest falla el job. No se levanta el servidor ni se ejecuta smoke en este workflow.
+Rama `feature/fix-ci-and-warning`, basada en `main` actualizado en `8aa2db36b3129d0a0141ff48382d137f70ba8ab0`.
 
-No cambia el contrato del API. No se modificaron archivos de `app/` ni `tests/`. `requirements.txt` ya incluye pytest y las dependencias necesarias, así que no se añadieron ni cambiaron dependencias.
+No cambia el contrato del API ni el código de la aplicación. Se conserva Python 3.12 en CI y `python -m pytest -q` como comando de la suite.
 
-## Archivos del ciclo
+## Diagnóstico de las ejecuciones anteriores
 
-- `.github/workflows/ci.yml`: job CI para pytest.
-- `README.md`: cómo opera CI y dónde revisar el check; la receta local de pytest y la receta smoke existente se conservan.
-- `FEATURES.md`: F10 documenta los criterios de CI.
-- `HANDOFF.md`: alcance y estado de entrega.
+Las tres ejecuciones consultadas en GitHub Actions —dos de PR #7 y la ejecución de `main` posterior al merge— concluyeron como `startup_failure`. Cada run tiene cero jobs, cero check-runs y ningún log descargable; por tanto, no llegó a ejecutar checkout, instalación ni pytest. Los metadatos disponibles no exponen la causa interna de ese fallo previo a la creación del job.
 
-## Base y estado
+La reproducción local de los pasos originales en Python 3.12.3 sí instaló `requirements.txt` y completó los 26 tests. En una instalación limpia, la única anomalía reproducible fue la advertencia de Starlette: `TestClient` estaba usando `httpx`.
 
-Rama `feature/ci-github-actions`, creada desde `main` en `d46cf3b6131ace0ff4fadf2719ccf2a446338321`.
+## Cambios de esta rama
 
-Commit de implementación: `6cee3052ab61f217496a64e68fd69b21774a9c42` (`ci: run pytest with GitHub Actions`).
+- `.github/workflows/ci.yml`: añade `python -m pip check` antes de pytest; mantiene triggers, acciones y Python 3.12.
+- `requirements.txt`: sustituye `httpx` por `httpx2`, recomendado por Starlette para `TestClient`.
+- `tests/test_testclient_compatibility.py`: agrega una prueba de regresión que convierte advertencias de importación en error.
+- `README.md` y `FEATURES.md`: documentan la receta local y la nueva comprobación de CI.
 
-PR borrador #7: https://github.com/Azaelr297/Cue_Code/pull/7
+## Verificación local
 
-El handoff está listo. El implementador no ha iniciado la revisión estática ni la verificación; esperar el despacho del Orquestador antes de iniciar ambas. El Verificador de este ciclo debe confirmar que el YAML está bien formado y que pytest local conserva su comportamiento y termina en `clean`; no necesita esperar a que el workflow corra en GitHub antes del merge.
+En un entorno virtual limpio con Python 3.12.3:
+
+- Instalación desde `requirements.txt`: correcta.
+- `python -m pip check`: sin dependencias incompatibles.
+- `python -m pytest -q`: 27 tests pasan sin la advertencia de Starlette.
+- Versiones resueltas en esta reproducción: FastAPI 0.168.4, Starlette 1.11.2, httpx2 2.18.1 y pytest 8.4.2.
+- YAML parseable y `git diff --check` sin errores.
+
+## Estado del handoff
+
+Implementación y reproducción local listas. Falta publicar el commit y PR en borrador, y confirmar que el check de CI del PR termine en verde. El Verificador no puede reportar `clean` sin esa confirmación. Revisor y Verificador permanecen en espera del despacho del Orquestador. Si la nueva ejecución vuelve a terminar antes de crear jobs y no expone logs, Azael deberá confirmarlo en la app; ese caso no equivale a CI verde.

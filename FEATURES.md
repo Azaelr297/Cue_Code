@@ -58,6 +58,7 @@ Este archivo es la fuente inicial de alcance del MVP. El proyecto parte desde ce
 ## F10 — Integración continua con GitHub Actions
 - `.github/workflows/ci.yml` ejecuta la suite completa de pytest en cada push a `main` y en cada pull request dirigido a `main`.
 - El job usa Python 3.12 e instala las dependencias de `requirements.txt` antes de ejecutar `python -m pytest -q`.
+- Antes de pytest, CI ejecuta `python -m pip check` para detectar dependencias incompatibles; la prueba de compatibilidad confirma que importar `TestClient` no emite advertencias deprecadas de Starlette.
 - Un fallo de pruebas hace fallar el job; el resultado y el registro se consultan en los checks del pull request o commit.
 
 ## Fuera de alcance del scaffold
